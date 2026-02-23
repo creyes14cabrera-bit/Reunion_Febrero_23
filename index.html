@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistema de Asistencia por Líderes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        /* (Estilos completos - se mantienen igual que antes) */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --gray-color: #7f8c8d;
+            --border-radius: 8px;
+            --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: var(--dark-color); line-height: 1.5; overflow-x: hidden; padding: 10px; min-height: 100vh; }
+        .container { max-width: 100%; margin: 0 auto; padding: 0; }
+        header { background: white; padding: 20px 15px; border-radius: var(--border-radius); margin-bottom: 15px; box-shadow: var(--box-shadow); text-align: center; }
+        header h1 { font-size: 1.5rem; margin-bottom: 10px; color: var(--primary-color); background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .header-subtitle { font-size: 0.9rem; color: var(--gray-color); margin-bottom: 15px; }
+        .header-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 15px; }
+        .control-btn { background: var(--secondary-color); color: white; border: none; border-radius: 20px; padding: 10px 12px; cursor: pointer; font-size: 0.8rem; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .control-btn i { font-size: 0.9rem; }
+        .tabs { display: flex; overflow-x: auto; background: white; border-radius: var(--border-radius); margin-bottom: 15px; box-shadow: var(--box-shadow); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { flex: 0 0 auto; padding: 12px 15px; cursor: pointer; font-weight: 600; font-size: 0.85rem; border-bottom: 3px solid transparent; white-space: nowrap; }
+        .tab.active { border-bottom-color: var(--secondary-color); color: var(--secondary-color); }
+        .tab-content { display: none; background: white; border-radius: var(--border-radius); padding: 20px 15px; margin-bottom: 15px; box-shadow: var(--box-shadow); }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .section { background: white; border-radius: var(--border-radius); padding: 20px; margin-bottom: 15px; box-shadow: var(--box-shadow); display: none; }
+        .section.active { display: block; }
+        h2 { font-size: 1.3rem; color: var(--primary-color); margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+        h2 i { color: var(--secondary-color); }
+        .monitors-grid, .leaders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 15px; }
+        .monitor-card, .leader-card { background: #f8f9fa; border-radius: var(--border-radius); padding: 15px; border: 2px solid transparent; transition: all 0.3s ease; position: relative; cursor: pointer; }
+        .monitor-card.selected, .leader-card.selected { border-color: var(--secondary-color); background: #e3f2fd; }
+        .monitor-card h3, .leader-card h3 { font-size: 1rem; color: var(--primary-color); margin-bottom: 8px; }
+        .leader-count { position: absolute; top: 10px; right: 10px; background: var(--secondary-color); color: white; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; }
+        .fixed-voters-badge { position: absolute; top: 10px; left: 10px; background: var(--success-color); color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: var(--dark-color); font-size: 0.9rem; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: var(--border-radius); font-size: 1rem; transition: border-color 0.3s ease; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--secondary-color); }
+        .btn { padding: 12px 20px; border: none; border-radius: var(--border-radius); font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+        .btn-primary { background: var(--secondary-color); color: white; }
+        .btn-success { background: var(--success-color); color: white; }
+        .btn-warning { background: var(--warning-color); color: white; }
+        .btn-danger { background: var(--danger-color); color: white; }
+        .btn-purple { background: #9b59b6; color: white; }
+        .btn-sm { padding: 8px 12px; font-size: 0.8rem; width: auto; display: inline-flex; }
+        .current-selection { background: #f5f7fa; padding: 15px; border-radius: var(--border-radius); margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .selection-info { display: flex; flex-direction: column; gap: 5px; }
+        .selection-info span { font-weight: 600; color: var(--primary-color); }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-card { background: #f8f9fa; border-radius: var(--border-radius); padding: 15px; text-align: center; }
+        .stat-number { font-size: 1.8rem; font-weight: bold; color: var(--primary-color); margin: 5px 0; }
+        .stat-label { font-size: 0.8rem; color: var(--gray-color); font-weight: 600; }
+        .leader-item { background: white; padding: 12px; border-radius: var(--border-radius); margin-bottom: 8px; border-left: 4px solid var(--secondary-color); display: flex; justify-content: space-between; align-items: center; }
+        .leader-info { flex: 1; }
+        .leader-name { font-weight: 600; color: var(--primary-color); font-size: 0.95rem; margin-bottom: 3px; }
+        .leader-meta { font-size: 0.8rem; color: var(--gray-color); }
+        .leader-count-badge { background: var(--secondary-color); color: white; padding: 6px 12px; border-radius: 15px; font-weight: bold; font-size: 0.9rem; min-width: 50px; text-align: center; }
+        .footer { text-align: center; padding: 20px 0; margin-top: 20px; color: var(--gray-color); font-size: 0.8rem; border-top: 1px solid #eee; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 12px 16px; border-radius: var(--border-radius); background: white; box-shadow: 0 3px 15px rgba(0,0,0,0.2); z-index: 1000; display: flex; align-items: center; gap: 8px; max-width: 300px; transform: translateX(150%); transition: transform 0.3s ease; }
+        .notification.show { transform: translateX(0); }
+        .notification-success { border-left: 4px solid var(--success-color); }
+        .notification-error { border-left: 4px solid var(--danger-color); }
+        .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 15px 0; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 15px 0; }
+        .dashboard-card { background: #f8f9fa; border-radius: var(--border-radius); padding: 15px; text-align: center; }
+        .dashboard-number { font-size: 1.5rem; font-weight: bold; color: var(--primary-color); margin: 5px 0; }
+        .dashboard-label { font-size: 0.8rem; color: var(--gray-color); }
+        .filters { margin-bottom: 15px; }
+        .filter-input { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: var(--border-radius); font-size: 0.9rem; }
+        .empty-state { text-align: center; padding: 30px 15px; color: var(--gray-color); }
+        .empty-state i { font-size: 2rem; margin-bottom: 10px; opacity: 0.5; }
+        .progress-bar { height: 6px; background: #e9ecef; border-radius: 3px; margin: 10px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #4CAF50, #8BC34A); transition: width 0.3s ease; }
+        .status-badge { display: inline-block; padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; margin-left: 5px; }
+        .status-completed { background: #d4edda; color: #155724; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .modification-history { background: #f8f9fa; border-radius: var(--border-radius); padding: 15px; margin-top: 15px; border-left: 4px solid var(--warning-color); }
+        .modification-item { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+        .modification-item:last-child { border-bottom: none; }
+        .modification-time { color: var(--gray-color); font-size: 0.8rem; }
+        .modification-count { position: absolute; bottom: 10px; right: 10px; background: var(--warning-color); color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; }
+        .leader-card.meta-less { border-color: var(--danger-color); background: #fef2f2; }
+        .leader-card.meta-more { border-color: var(--success-color); background: #f0f9f0; }
+        .leader-card.meta-exact { border-color: transparent; }
+        .monitor-card .export-monitor-btn { position: absolute; bottom: 10px; right: 10px; background: var(--warning-color); color: white; border: none; border-radius: 15px; padding: 4px 10px; font-size: 0.7rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 4px; z-index: 2; }
+        .monitor-card .export-monitor-btn:hover { background: #e67e22; }
+        @media (max-width: 480px) { .monitors-grid, .leaders-grid { grid-template-columns: 1fr; } .header-controls { grid-template-columns: 1fr; } .control-btn { font-size: 0.75rem; padding: 8px 10px; } .tabs { flex-wrap: nowrap; } .tab { padding: 10px 12px; font-size: 0.8rem; } .stats-grid, .dashboard-grid { grid-template-columns: 1fr; } h2 { font-size: 1.2rem; } .quick-actions { grid-template-columns: 1fr; } }
+        @media (min-width: 768px) { body { padding: 20px; } .container { max-width: 1200px; } .monitors-grid, .leaders-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); } .header-controls { grid-template-columns: repeat(3, 1fr); } .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+        @media (min-width: 1024px) { .header-controls { grid-template-columns: repeat(5, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-users"></i> Sistema de Asistencia</h1>
+            <p class="header-subtitle">Registro de votantes por líder</p>
+            <div class="header-controls">
+                <button class="control-btn" id="new-registration-btn"><i class="fas fa-plus"></i> Nuevo</button>
+                <button class="control-btn" id="view-summary-btn"><i class="fas fa-chart-bar"></i> Resumen</button>
+                <button class="control-btn" id="view-dashboard-btn"><i class="fas fa-tachometer-alt"></i> Dashboard</button>
+                <button class="control-btn" id="export-all-btn"><i class="fas fa-file-export"></i> Exportar</button>
+                <button class="control-btn" id="clear-all-btn"><i class="fas fa-trash"></i> Limpiar</button>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">Dashboard</div>
+            <div class="tab" data-tab="registro">Registro</div>
+            <div class="tab" data-tab="resumen">Resumen</div>
+            <div class="tab" data-tab="asesoras">Asesores</div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="tab-content active" id="dashboard-tab">
+            <div class="dashboard-grid">
+                <div class="dashboard-card"><div class="dashboard-number" id="dashboard-total-voters">0</div><div class="dashboard-label">Votantes</div></div>
+                <div class="dashboard-card"><div class="dashboard-number" id="dashboard-total-leaders">0</div><div class="dashboard-label">Líderes</div></div>
+                <div class="dashboard-card"><div class="dashboard-number" id="dashboard-registered-leaders">0</div><div class="dashboard-label">Registrados</div></div>
+                <div class="dashboard-card"><div class="dashboard-number" id="dashboard-completion">0%</div><div class="dashboard-label">Cumplimiento</div></div>
+            </div>
+            <h2><i class="fas fa-trophy"></i> Líder Destacado</h2>
+            <div id="dashboard-top-leader" style="background: #f8f9fa; padding: 15px; border-radius: var(--border-radius); margin-bottom: 15px;">Cargando...</div>
+            <div class="quick-actions">
+                <button class="btn btn-primary" id="go-to-registration-btn"><i class="fas fa-plus-circle"></i> Nuevo Registro</button>
+                <button class="btn btn-success" id="refresh-dashboard-btn"><i class="fas fa-sync-alt"></i> Actualizar</button>
+            </div>
+        </div>
+
+        <!-- Registro -->
+        <div class="tab-content" id="registro-tab">
+            <div class="section active" id="monitor-selection">
+                <h2><i class="fas fa-user-tie"></i> Selecciona Asesor(a)</h2>
+                <div class="monitors-grid" id="monitors-grid"></div>
+            </div>
+            <div class="section" id="leader-selection">
+                <div class="current-selection">
+                    <div class="selection-info">
+                        <div>Asesor(a): <span id="selected-monitor-name">No seleccionada</span></div>
+                        <div>Líderes: <span id="total-leaders-count">0</span></div>
+                    </div>
+                    <button class="btn btn-primary" id="change-monitor-btn"><i class="fas fa-arrow-left"></i> Cambiar</button>
+                </div>
+                <h2><i class="fas fa-user-friends"></i> Selecciona Líder</h2>
+                <div class="filters"><input type="text" class="filter-input" id="leader-search" placeholder="Buscar líder..."></div>
+                <div class="leaders-grid" id="leaders-grid"></div>
+            </div>
+            <div class="section" id="registration-form">
+                <div class="current-selection">
+                    <div class="selection-info">
+                        <div>Asesor(a): <span id="current-monitor-name">No seleccionada</span></div>
+                        <div>Líder: <span id="selected-leader-name">No seleccionado</span></div>
+                        <div>Hora: <span id="current-time">--:--</span></div>
+                        <div>Modificaciones restantes: <span id="modifications-left">3</span></div>
+                    </div>
+                    <button class="btn btn-primary" id="change-leader-btn"><i class="fas fa-arrow-left"></i> Cambiar</button>
+                </div>
+                <h2><i class="fas fa-user-check"></i> Registrar Asistencia</h2>
+                <div class="form-group">
+                    <label for="voter-count">Votantes Hoy (Máximo: <span id="max-voters">0</span>)</label>
+                    <input type="number" id="voter-count" min="0" placeholder="Ej: 25" autofocus>
+                    <small style="color: var(--gray-color); font-size: 0.8rem;">Puede superar la meta (se marcará en verde)</small>
+                </div>
+                <div class="form-group">
+                    <label for="registration-notes">Observaciones</label>
+                    <input type="text" id="registration-notes" placeholder="Opcional">
+                </div>
+                <div id="modification-history-container" style="display: none;">
+                    <h3><i class="fas fa-history"></i> Historial de Modificaciones</h3>
+                    <div id="modification-history" class="modification-history"></div>
+                </div>
+                <button class="btn btn-success" id="save-registration-btn"><i class="fas fa-save"></i> Guardar Registro</button>
+            </div>
+        </div>
+
+        <!-- Resumen -->
+        <div class="tab-content" id="resumen-tab">
+            <h2><i class="fas fa-chart-pie"></i> Resumen General</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="summary-total-voters">0</div><div class="stat-label">Votantes</div></div>
+                <div class="stat-card"><div class="stat-number" id="summary-total-leaders">0</div><div class="stat-label">Líderes</div></div>
+                <div class="stat-card"><div class="stat-number" id="summary-top-leader-count">0</div><div class="stat-label">Máximo</div></div>
+                <div class="stat-card"><div class="stat-number" id="summary-avg-voters">0</div><div class="stat-label">Promedio</div></div>
+            </div>
+            <div class="quick-actions">
+                <button class="btn btn-success" id="export-summary-pdf-btn"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-warning" id="export-summary-excel-btn"><i class="fas fa-file-excel"></i> Excel</button>
+            </div>
+            <h2><i class="fas fa-trophy"></i> Top 10 Líderes</h2>
+            <div id="top-leaders-ranking"><div class="empty-state"><i class="fas fa-users"></i><p>No hay registros aún</p></div></div>
+        </div>
+
+        <!-- Asesores -->
+        <div class="tab-content" id="asesoras-tab">
+            <h2><i class="fas fa-user-tie"></i> Asesores</h2>
+            <div class="quick-actions" style="margin-bottom: 20px;">
+                <button class="btn btn-purple" id="export-monitors-pdf-btn"><i class="fas fa-file-pdf"></i> PDF General por Asesor</button>
+            </div>
+            <div id="asesoras-grid"><div class="empty-state"><i class="fas fa-user-tie"></i><p>Cargando asesores...</p></div></div>
+        </div>
+
+        <div class="footer">
+            <p>Camilo Reyes Ingeniero de sistemas</p>
+            <p>Todos los derechos reservados</p>
+            <p>creyes14cabrera@gmail.com</p>
+        </div>
+
+        <div class="notification" id="notification"><i class="fas fa-info-circle"></i><span id="notification-text">Mensaje</span></div>
+    </div>
+
+    <script>
+        'use strict';
+        const appState = { currentMonitor: null, selectedLeader: null, registrations: [], consolidatedRegistrations: [], importedFiles: [], charts: {} };
+
+        // ==================== DISTRIBUCIÓN CORREGIDA (IDs ÚNICOS) ====================
+        const predefinedData = {
+            monitors: [
+                { id: 1, name: "Tatiana Ferrer", leaders: [] },
+                { id: 2, name: "Leda Cera", leaders: [] },
+                { id: 3, name: "Sara Cabrera", leaders: [] },
+                { id: 4, name: "Darvin Escorcia", leaders: [] },
+                { id: 5, name: "Camilo Reyes", leaders: [] }
+            ],
+            leaders: [
+                // Tatiana Ferrer (5 líderes)
+                { id: 1, name: "Jose", subname: "", fixedVoters: 200, voters: 0, modifications: [], monitorId: 1 },
+                { id: 2, name: "Manuela", subname: "", fixedVoters: 10, voters: 0, modifications: [], monitorId: 1 },
+                { id: 3, name: "Bicentenario", subname: "", fixedVoters: 20, voters: 0, modifications: [], monitorId: 1 },
+                { id: 4, name: "Vill Maria", subname: "", fixedVoters: 25, voters: 0, modifications: [], monitorId: 1 },
+                { id: 24, name: "innobasol", subname: "", fixedVoters: 30, voters: 0, modifications: [], monitorId: 1 }, // ID nuevo
+
+                // Leda Cera (5 líderes)
+                { id: 5, name: "Caldas", subname: "", fixedVoters: 100, voters: 0, modifications: [], monitorId: 2 },
+                { id: 6, name: "Misericordia", subname: "", fixedVoters: 50, voters: 0, modifications: [], monitorId: 2 },
+                { id: 7, name: "Palacio", subname: "", fixedVoters: 30, voters: 0, modifications: [], monitorId: 2 },
+                { id: 8, name: "Mauxi", subname: "", fixedVoters: 30, voters: 0, modifications: [], monitorId: 2 },
+                { id: 9, name: "Amira", subname: "", fixedVoters: 40, voters: 0, modifications: [], monitorId: 2 },
+
+                // Sara Cabrera (5 líderes)
+                { id: 10, name: "Independencia", subname: "Jose Rodriguez", fixedVoters: 180, voters: 0, modifications: [], monitorId: 3 },
+                { id: 11, name: "Jose Castillo", subname: "", fixedVoters: 20, voters: 0, modifications: [], monitorId: 3 },
+                { id: 12, name: "Inem", subname: "", fixedVoters: 20, voters: 0, modifications: [], monitorId: 3 },
+                { id: 13, name: "Iticsa", subname: "", fixedVoters: 25, voters: 0, modifications: [], monitorId: 3 },
+                { id: 14, name: "Noroccidental", subname: "", fixedVoters: 15, voters: 0, modifications: [], monitorId: 3 },
+                { id: 14, name: "Britanico", subname: "", fixedVoters: 5, voters: 0, modifications: [], monitorId: 3 },
+
+                // Darvin Escorcia (4 líderes)
+                { id: 15, name: "Villa Monaco", subname: "Eduardo Carbonell", fixedVoters: 140, voters: 0, modifications: [], monitorId: 4 },
+                { id: 16, name: "Santa Marta", subname: "", fixedVoters: 50, voters: 0, modifications: [], monitorId: 4 },
+                { id: 17, name: "Aprender", subname: "Maribel", fixedVoters: 30, voters: 0, modifications: [], monitorId: 4 },
+                { id: 18, name: "Sol y lunita", subname: "Astrid Barcelo", fixedVoters: 30, voters: 0, modifications: [], monitorId: 4 },
+                { id: 18, name: "Lice San Gabriel", subname: "Gipsy De La Hoz", fixedVoters: 30, voters: 0, modifications: [], monitorId: 4 },
+
+                // Camilo Reyes (5 líderes)
+                { id: 19, name: "Itida", subname: "", fixedVoters: 100, voters: 0, modifications: [], monitorId: 5 },
+                { id: 20, name: "1 de mayo", subname: "", fixedVoters: 50, voters: 0, modifications: [], monitorId: 5 },
+                { id: 21, name: "Padua", subname: "", fixedVoters: 30, voters: 0, modifications: [], monitorId: 5 },
+                { id: 22, name: "Gentecita", subname: "Ivan Charith", fixedVoters: 35, voters: 0, modifications: [], monitorId: 5 },
+                { id: 23, name: "Fe viva", subname: "Julieth Suarez", fixedVoters: 35, voters: 0, modifications: [], monitorId: 5 }
+            ]
+        };
+
+        // Asignar líderes a cada monitor
+        predefinedData.monitors.forEach(monitor => {
+            monitor.leaders = predefinedData.leaders.filter(l => l.monitorId === monitor.id).map(l => l.id);
+            monitor.leadersCount = monitor.leaders.length;
+        });
+
+        // Funciones auxiliares
+        function loadSavedData() {
+            try {
+                const saved = localStorage.getItem('leaderAttendanceData');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    appState.registrations = data.registrations || [];
+                    appState.registrations.forEach(reg => {
+                        const leader = predefinedData.leaders.find(l => l.id === reg.leaderId);
+                        if (leader) {
+                            leader.voters = reg.voterCount;
+                            leader.modifications = reg.modifications || [];
+                        }
+                    });
+                }
+            } catch (error) { console.error('Error cargando datos:', error); }
+        }
+
+        function saveData() {
+            try {
+                const data = { registrations: appState.registrations, consolidatedRegistrations: appState.consolidatedRegistrations, importedFiles: appState.importedFiles };
+                localStorage.setItem('leaderAttendanceData', JSON.stringify(data));
+            } catch (error) { console.error('Error guardando datos:', error); }
+        }
+
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function showNotification(message, type = 'info') {
+            const n = document.getElementById('notification');
+            document.getElementById('notification-text').textContent = message;
+            n.className = `notification ${type === 'success' ? 'notification-success' : type === 'error' ? 'notification-error' : ''}`;
+            n.classList.add('show');
+            setTimeout(() => n.classList.remove('show'), 3000);
+        }
+
+        // Renderizado
+        function renderMonitors() {
+            const container = document.getElementById('monitors-grid');
+            container.innerHTML = '';
+            predefinedData.monitors.forEach(monitor => {
+                const card = document.createElement('div');
+                card.className = 'monitor-card' + (appState.currentMonitor && appState.currentMonitor.id === monitor.id ? ' selected' : '');
+                card.innerHTML = `<div class="leader-count">${monitor.leadersCount}</div><h3>${monitor.name}</h3><p>${monitor.leadersCount} líderes asignados</p>`;
+                card.addEventListener('click', () => selectMonitor(monitor));
+                container.appendChild(card);
+            });
+        }
+
+        function renderLeaders() {
+            const container = document.getElementById('leaders-grid');
+            if (!appState.currentMonitor) return;
+            const searchTerm = document.getElementById('leader-search').value.toLowerCase();
+            const monitorLeaders = predefinedData.leaders.filter(l => l.monitorId === appState.currentMonitor.id &&
+                (searchTerm === '' || l.name.toLowerCase().includes(searchTerm) || (l.subname && l.subname.toLowerCase().includes(searchTerm))));
+            if (monitorLeaders.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><p>No se encontraron líderes</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            monitorLeaders.forEach(leader => {
+                const reg = appState.registrations.find(r => r.leaderId === leader.id);
+                const modCount = reg ? reg.modificationCount || 1 : 0;
+                const left = 3 - modCount;
+                const card = document.createElement('div');
+                card.className = 'leader-card';
+                if (appState.selectedLeader && appState.selectedLeader.id === leader.id) card.classList.add('selected');
+                if (leader.voters < leader.fixedVoters) card.classList.add('meta-less');
+                else if (leader.voters > leader.fixedVoters) card.classList.add('meta-more');
+                else card.classList.add('meta-exact');
+                const displayName = leader.subname ? `${leader.name} (${leader.subname})` : leader.name;
+                card.innerHTML = `
+                    <div class="fixed-voters-badge">${leader.fixedVoters}</div>
+                    ${modCount > 0 ? `<div class="modification-count">${modCount}/3</div>` : ''}
+                    <h3>${displayName}</h3>
+                    <p>Registrados: <strong>${leader.voters || 0}</strong></p>
+                    <p>Meta: <strong>${leader.fixedVoters}</strong></p>
+                    ${left > 0 ? `<p style="font-size:0.8rem;color:var(--warning-color);">Modificaciones: ${left}</p>` : `<p style="font-size:0.8rem;color:var(--danger-color);">Sin modificaciones</p>`}
+                `;
+                card.addEventListener('click', () => selectLeader(leader));
+                container.appendChild(card);
+            });
+        }
+
+        function renderAsesoras() {
+            const container = document.getElementById('asesoras-grid');
+            container.innerHTML = '';
+            predefinedData.monitors.forEach(monitor => {
+                const leaders = predefinedData.leaders.filter(l => l.monitorId === monitor.id);
+                const totalFixed = leaders.reduce((s, l) => s + l.fixedVoters, 0);
+                const totalReg = leaders.reduce((s, l) => s + (l.voters || 0), 0);
+                const percent = totalFixed > 0 ? Math.round((totalReg / totalFixed) * 100) : 0;
+                const card = document.createElement('div');
+                card.className = 'monitor-card';
+                card.innerHTML = `
+                    <h3>${monitor.name}</h3>
+                    <p>Líderes: ${leaders.length}</p>
+                    <p>Registrados: ${totalReg} / ${totalFixed}</p>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>
+                    <span class="status-badge ${percent >= 100 ? 'status-completed' : 'status-pending'}">${percent}%</span>
+                `;
+                const btn = document.createElement('button');
+                btn.className = 'export-monitor-btn';
+                btn.innerHTML = '<i class="fas fa-file-excel"></i> Excel';
+                btn.addEventListener('click', (e) => { e.stopPropagation(); exportMonitorExcel(monitor.id); });
+                card.appendChild(btn);
+                container.appendChild(card);
+            });
+        }
+
+        function exportMonitorExcel(monitorId) {
+            const monitor = predefinedData.monitors.find(m => m.id === monitorId);
+            if (!monitor) return;
+            const registros = appState.registrations.filter(r => r.monitorId === monitorId);
+            if (registros.length === 0) { showNotification('No hay registros para este asesor', 'error'); return; }
+            const data = registros.map(r => {
+                const l = predefinedData.leaders.find(ll => ll.id === r.leaderId);
+                return {
+                    Fecha: new Date(r.timestamp).toLocaleDateString('es-ES'),
+                    Hora: new Date(r.timestamp).toLocaleTimeString('es-ES'),
+                    Líder: l && l.subname ? `${l.name} (${l.subname})` : r.leaderName,
+                    Votantes: r.voterCount,
+                    Meta: l ? l.fixedVoters : 0,
+                    Progreso: `${r.voterCount}/${l ? l.fixedVoters : 0}`,
+                    Modificaciones: l ? l.modifications.length : 1,
+                    Observaciones: r.notes || ''
+                };
+            });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Registros');
+            XLSX.writeFile(wb, `Reporte_${monitor.name}_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showNotification(`✅ Excel de ${monitor.name} generado`, 'success');
+        }
+
+        function generateMonitorsPDF() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16);
+                doc.text('REPORTE DE ASIGNACIÓN POR ASESOR', 105, 15, { align: 'center' });
+                doc.setFontSize(10);
+                doc.text(`Generado: ${new Date().toLocaleString('es-ES')}`, 105, 22, { align: 'center' });
+                let yPos = 30;
+                predefinedData.monitors.forEach(monitor => {
+                    const leaders = predefinedData.leaders.filter(l => l.monitorId === monitor.id);
+                    if (leaders.length === 0) return;
+                    const totalFixed = leaders.reduce((s, l) => s + l.fixedVoters, 0);
+                    const totalReg = leaders.reduce((s, l) => s + (l.voters || 0), 0);
+                    const percent = totalFixed > 0 ? Math.round((totalReg / totalFixed) * 100) : 0;
+                    doc.setFontSize(12);
+                    doc.text(`${monitor.name} (Total líderes: ${leaders.length})`, 14, yPos);
+                    yPos += 6;
+                    doc.setFontSize(9);
+                    doc.text(`Meta total: ${totalFixed} | Registrados: ${totalReg} (${percent}%)`, 14, yPos);
+                    yPos += 6;
+                    const tableData = leaders.map(l => [
+                        l.subname ? `${l.name} (${l.subname})` : l.name,
+                        l.fixedVoters.toString(),
+                        (l.voters || 0).toString(),
+                        `${l.voters || 0}/${l.fixedVoters}`,
+                        (l.modifications.length).toString()
+                    ]);
+                    doc.autoTable({
+                        startY: yPos,
+                        head: [['Líder', 'Meta', 'Votantes', 'Progreso', 'Modif.']],
+                        body: tableData,
+                        theme: 'striped',
+                        headStyles: { fillColor: [52, 152, 219] },
+                        margin: { left: 14, right: 14 }
+                    });
+                    yPos = doc.lastAutoTable.finalY + 10;
+                    if (yPos > 270) { doc.addPage(); yPos = 20; }
+                });
+                doc.save(`Asignacion_por_Asesor_${new Date().toISOString().split('T')[0]}.pdf`);
+                showNotification('✅ PDF de asignación generado', 'success');
+            } catch (error) { console.error(error); showNotification('Error generando PDF', 'error'); }
+        }
+
+        function renderModificationHistory(leaderId) {
+            const leader = predefinedData.leaders.find(l => l.id === leaderId);
+            const container = document.getElementById('modification-history');
+            const historyContainer = document.getElementById('modification-history-container');
+            if (!leader || !leader.modifications || leader.modifications.length === 0) {
+                historyContainer.style.display = 'none';
+                return;
+            }
+            historyContainer.style.display = 'block';
+            let html = '';
+            leader.modifications.forEach((mod, i) => {
+                const time = new Date(mod.timestamp).toLocaleString('es-ES');
+                html += `<div class="modification-item"><strong>${i === 0 ? 'Registro inicial' : `Modificación ${i}`}</strong><div>Votantes: ${mod.oldVoters || 0} → ${mod.newVoters}</div>${mod.notes ? `<div>Observación: ${mod.notes}</div>` : ''}<div class="modification-time">${time}</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderLeadersRanking() {
+            const container = document.getElementById('top-leaders-ranking');
+            const active = predefinedData.leaders.filter(l => l.voters > 0).sort((a, b) => b.voters - a.voters).slice(0, 10);
+            if (active.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-users"></i><p>No hay registros aún</p></div>';
+                return;
+            }
+            let html = '';
+            active.forEach(l => {
+                const m = predefinedData.monitors.find(mon => mon.id === l.monitorId);
+                const perc = l.fixedVoters > 0 ? Math.round((l.voters / l.fixedVoters) * 100) : 0;
+                const name = l.subname ? `${l.name} (${l.subname})` : l.name;
+                html += `<div class="leader-item"><div class="leader-info"><div class="leader-name">${name}</div><div class="leader-meta">${m ? m.name : 'N/A'} • ${perc}% • Modificaciones: ${l.modifications.length}/3</div></div><div class="leader-count-badge">${l.voters}/${l.fixedVoters}</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function selectMonitor(monitor) {
+            appState.currentMonitor = monitor;
+            appState.selectedLeader = null;
+            document.getElementById('selected-monitor-name').textContent = monitor.name;
+            document.getElementById('total-leaders-count').textContent = monitor.leadersCount;
+            document.getElementById('monitor-selection').classList.remove('active');
+            document.getElementById('leader-selection').classList.add('active');
+            renderLeaders();
+            showNotification(`Asesor(a): ${monitor.name}`, 'success');
+        }
+
+        function selectLeader(leader) {
+            appState.selectedLeader = leader;
+            const displayName = leader.subname ? `${leader.name} (${leader.subname})` : leader.name;
+            document.getElementById('selected-leader-name').textContent = displayName;
+            document.getElementById('current-monitor-name').textContent = appState.currentMonitor.name;
+            document.getElementById('max-voters').textContent = leader.fixedVoters;
+            const reg = appState.registrations.find(r => r.leaderId === leader.id);
+            const modCount = reg ? reg.modificationCount || 1 : 0;
+            document.getElementById('modifications-left').textContent = 3 - modCount;
+            document.getElementById('voter-count').value = reg ? leader.voters : '';
+            document.getElementById('registration-notes').value = reg ? reg.notes : '';
+            renderModificationHistory(leader.id);
+            document.getElementById('leader-selection').classList.remove('active');
+            document.getElementById('registration-form').classList.add('active');
+            document.getElementById('voter-count').focus();
+            showNotification(`Líder: ${displayName}`, 'success');
+        }
+
+        function saveRegistration() {
+            const count = parseInt(document.getElementById('voter-count').value);
+            const notes = document.getElementById('registration-notes').value;
+            if (isNaN(count) || count < 0) { showNotification('Ingresa una cantidad válida', 'error'); return; }
+            // Se eliminó la validación de máximo
+            const existing = appState.registrations.find(r => r.leaderId === appState.selectedLeader.id);
+            if (existing && (existing.modificationCount || 1) >= 3) { showNotification('❌ Límite de modificaciones (3)', 'error'); return; }
+            if (existing) {
+                const old = appState.selectedLeader.voters;
+                appState.selectedLeader.modifications.push({ timestamp: new Date().toISOString(), oldVoters: old, newVoters: count, notes });
+                existing.voterCount = count;
+                existing.notes = notes;
+                existing.modificationCount = (existing.modificationCount || 1) + 1;
+                existing.timestamp = new Date().toISOString();
+                appState.selectedLeader.voters = count;
+                showNotification('✅ Registro modificado', 'success');
+            } else {
+                const reg = {
+                    id: Date.now(), monitorId: appState.currentMonitor.id, monitorName: appState.currentMonitor.name,
+                    leaderId: appState.selectedLeader.id, leaderName: appState.selectedLeader.name,
+                    voterCount: count, notes, timestamp: new Date().toISOString(), modificationCount: 1
+                };
+                appState.selectedLeader.modifications.push({ timestamp: new Date().toISOString(), oldVoters: 0, newVoters: count, notes });
+                appState.registrations.push(reg);
+                appState.selectedLeader.voters = count;
+                showNotification('✅ Registro guardado', 'success');
+            }
+            saveData();
+            document.getElementById('voter-count').value = '';
+            document.getElementById('registration-notes').value = '';
+            document.getElementById('registration-form').classList.remove('active');
+            document.getElementById('leader-selection').classList.add('active');
+            updateDashboard();
+            updateSummary();
+            renderLeaders();
+        }
+
+        function updateDashboard() {
+            const totalVoters = appState.registrations.reduce((s, r) => s + r.voterCount, 0);
+            const uniqueLeaders = new Set(appState.registrations.map(r => r.leaderId)).size;
+            const totalFixed = predefinedData.leaders.reduce((s, l) => s + l.fixedVoters, 0);
+            const completion = totalFixed > 0 ? Math.round((totalVoters / totalFixed) * 100) : 0;
+            document.getElementById('dashboard-total-voters').textContent = totalVoters;
+            document.getElementById('dashboard-total-leaders').textContent = predefinedData.leaders.length;
+            document.getElementById('dashboard-registered-leaders').textContent = uniqueLeaders;
+            document.getElementById('dashboard-completion').textContent = completion + '%';
+            const today = new Date().toDateString();
+            const todayRegs = appState.registrations.filter(r => new Date(r.timestamp).toDateString() === today);
+            let top = null;
+            if (todayRegs.length) {
+                const votes = {};
+                todayRegs.forEach(r => votes[r.leaderId] = (votes[r.leaderId] || 0) + r.voterCount);
+                const max = Math.max(...Object.values(votes));
+                const id = Object.keys(votes).find(k => votes[k] === max);
+                top = predefinedData.leaders.find(l => l.id === parseInt(id));
+            }
+            const topDiv = document.getElementById('dashboard-top-leader');
+            if (top) {
+                const name = top.subname ? `${top.name} (${top.subname})` : top.name;
+                topDiv.innerHTML = `<strong>${name}</strong><br>${top.voters || 0} votantes hoy (Meta: ${top.fixedVoters})`;
+            } else topDiv.innerHTML = 'No hay registros hoy';
+        }
+
+        function updateSummary() {
+            const totalVoters = appState.registrations.reduce((s, r) => s + r.voterCount, 0);
+            const uniqueLeaders = new Set(appState.registrations.map(r => r.leaderId)).size;
+            const max = Math.max(...predefinedData.leaders.map(l => l.voters), 0);
+            const avg = uniqueLeaders > 0 ? (totalVoters / uniqueLeaders).toFixed(1) : 0;
+            document.getElementById('summary-total-voters').textContent = totalVoters;
+            document.getElementById('summary-total-leaders').textContent = uniqueLeaders;
+            document.getElementById('summary-top-leader-count').textContent = max;
+            document.getElementById('summary-avg-voters').textContent = avg;
+            renderLeadersRanking();
+        }
+
+        function changeMonitor() { appState.selectedLeader = null; document.getElementById('leader-selection').classList.remove('active'); document.getElementById('monitor-selection').classList.add('active'); renderMonitors(); }
+        function changeLeader() { appState.selectedLeader = null; document.getElementById('registration-form').classList.remove('active'); document.getElementById('leader-selection').classList.add('active'); }
+
+        function clearAllData() {
+            if (confirm('¿Eliminar TODOS los registros?')) {
+                appState.registrations = [];
+                predefinedData.leaders.forEach(l => { l.voters = 0; l.modifications = []; });
+                saveData();
+                updateDashboard(); updateSummary(); renderLeaders(); renderAsesoras();
+                showNotification('✅ Todos los datos eliminados', 'success');
+            }
+        }
+
+        function generatePDFReport() {
+            try {
+                if (appState.registrations.length === 0) {
+                    showNotification('No hay datos para exportar', 'error');
+                    return;
+                }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16);
+                doc.text('REPORTE DE ASISTENCIA', 105, 15, { align: 'center' });
+                doc.setFontSize(10);
+                doc.text(`Generado: ${new Date().toLocaleString('es-ES')}`, 105, 22, { align: 'center' });
+                const tableData = appState.registrations.map(reg => {
+                    const leader = predefinedData.leaders.find(l => l.id === reg.leaderId);
+                    const modificationCount = leader ? leader.modifications.length : 1;
+                    const displayName = leader && leader.subname ? `${leader.name} (${leader.subname})` : reg.leaderName;
+                    return [
+                        displayName,
+                        reg.voterCount.toString(),
+                        leader ? leader.fixedVoters.toString() : '0',
+                        `${reg.voterCount}/${leader ? leader.fixedVoters : 0}`,
+                        modificationCount.toString(),
+                        new Date(reg.timestamp).toLocaleDateString('es-ES'),
+                        reg.monitorName
+                    ];
+                });
+                doc.autoTable({
+                    startY: 30,
+                    head: [['Líder', 'Votantes', 'Meta', 'Progreso', 'Modif.', 'Fecha', 'Asesor(a)']],
+                    body: tableData,
+                    theme: 'striped'
+                });
+                let yPos = doc.lastAutoTable.finalY + 15;
+                if (yPos > 280) { doc.addPage(); yPos = 20; }
+                doc.setFontSize(14);
+                doc.text('HISTORIAL DE MODIFICACIONES', 105, yPos, { align: 'center' });
+                yPos += 10;
+                const allModifications = [];
+                predefinedData.leaders.forEach(leader => {
+                    if (leader.modifications && leader.modifications.length > 0) {
+                        leader.modifications.forEach((mod, index) => {
+                            allModifications.push({
+                                leader: leader.subname ? `${leader.name} (${leader.subname})` : leader.name,
+                                tipo: index === 0 ? 'Registro' : `Modif. ${index}`,
+                                votantes: `${mod.oldVoters || 0} → ${mod.newVoters}`,
+                                observacion: mod.notes || '',
+                                fecha: new Date(mod.timestamp).toLocaleString('es-ES')
+                            });
+                        });
+                    }
+                });
+                if (allModifications.length > 0) {
+                    const modTableData = allModifications.map(mod => [
+                        mod.leader,
+                        mod.tipo,
+                        mod.votantes,
+                        mod.observacion,
+                        mod.fecha
+                    ]);
+                    doc.autoTable({
+                        startY: yPos,
+                        head: [['Líder', 'Tipo', 'Votantes', 'Observación', 'Fecha/Hora']],
+                        body: modTableData,
+                        theme: 'striped'
+                    });
+                }
+                doc.save(`Reporte_${new Date().toISOString().split('T')[0]}.pdf`);
+                showNotification('✅ PDF generado con historial', 'success');
+            } catch (error) {
+                console.error(error);
+                showNotification('Error generando PDF', 'error');
+            }
+        }
+
+        function generateExcelReport() {
+            try {
+                if (appState.registrations.length === 0) {
+                    showNotification('No hay datos para exportar', 'error');
+                    return;
+                }
+                const exportData = appState.registrations.map(reg => {
+                    const leader = predefinedData.leaders.find(l => l.id === reg.leaderId);
+                    const modificationCount = leader ? leader.modifications.length : 1;
+                    const displayName = leader && leader.subname ? `${leader.name} (${leader.subname})` : reg.leaderName;
+                    return {
+                        "Fecha": new Date(reg.timestamp).toLocaleDateString('es-ES'),
+                        "Hora": new Date(reg.timestamp).toLocaleTimeString('es-ES'),
+                        "Asesor(a)": reg.monitorName,
+                        "Líder": displayName,
+                        "Votantes": reg.voterCount,
+                        "Meta": leader ? leader.fixedVoters : 0,
+                        "Progreso": `${reg.voterCount}/${leader ? leader.fixedVoters : 0}`,
+                        "Modificaciones": modificationCount,
+                        "Observaciones": reg.notes || ''
+                    };
+                });
+                const modData = [];
+                predefinedData.leaders.forEach(leader => {
+                    if (leader.modifications && leader.modifications.length > 0) {
+                        leader.modifications.forEach((mod, index) => {
+                            modData.push({
+                                "Líder": leader.subname ? `${leader.name} (${leader.subname})` : leader.name,
+                                "Tipo": index === 0 ? 'Registro Inicial' : `Modificación ${index}`,
+                                "Votantes Anteriores": mod.oldVoters || 0,
+                                "Votantes Nuevos": mod.newVoters,
+                                "Cambio": `${mod.oldVoters || 0} → ${mod.newVoters}`,
+                                "Observación": mod.notes || '',
+                                "Fecha": new Date(mod.timestamp).toLocaleDateString('es-ES'),
+                                "Hora": new Date(mod.timestamp).toLocaleTimeString('es-ES')
+                            });
+                        });
+                    }
+                });
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportData), "Registros");
+                if (modData.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(modData), "Historial Modificaciones");
+                XLSX.writeFile(wb, `Reporte_Completo_${new Date().toISOString().split('T')[0]}.xlsx`);
+                showNotification('✅ Excel generado con historial', 'success');
+            } catch (error) {
+                console.error(error);
+                showNotification('Error generando Excel', 'error');
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('new-registration-btn').addEventListener('click', () => switchTab('registro'));
+            document.getElementById('view-summary-btn').addEventListener('click', () => switchTab('resumen'));
+            document.getElementById('view-dashboard-btn').addEventListener('click', () => switchTab('dashboard'));
+            document.getElementById('export-all-btn').addEventListener('click', generatePDFReport);
+            document.getElementById('clear-all-btn').addEventListener('click', clearAllData);
+            document.getElementById('change-monitor-btn').addEventListener('click', changeMonitor);
+            document.getElementById('change-leader-btn').addEventListener('click', changeLeader);
+            document.getElementById('save-registration-btn').addEventListener('click', saveRegistration);
+            document.getElementById('voter-count').addEventListener('keypress', e => { if (e.key === 'Enter') saveRegistration(); });
+            // Eliminado el evento input que limitaba el valor máximo
+            document.getElementById('leader-search').addEventListener('input', () => { if (appState.currentMonitor) renderLeaders(); });
+            document.getElementById('go-to-registration-btn').addEventListener('click', () => switchTab('registro'));
+            document.getElementById('refresh-dashboard-btn').addEventListener('click', updateDashboard);
+            document.getElementById('export-summary-pdf-btn').addEventListener('click', generatePDFReport);
+            document.getElementById('export-summary-excel-btn').addEventListener('click', generateExcelReport);
+            document.getElementById('export-monitors-pdf-btn').addEventListener('click', generateMonitorsPDF);
+            document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', function() { switchTab(this.dataset.tab); }));
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId + '-tab').classList.add('active');
+            document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add('active');
+            if (tabId === 'dashboard') updateDashboard();
+            if (tabId === 'resumen') updateSummary();
+            if (tabId === 'asesoras') renderAsesoras();
+        }
+
+        function initApp() {
+            loadSavedData();
+            renderMonitors();
+            updateDashboard();
+            updateSummary();
+            setupEventListeners();
+            setInterval(updateCurrentTime, 1000);
+            updateCurrentTime();
+            switchTab('dashboard');
+            showNotification('Sistema listo con nueva distribución', 'success');
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
